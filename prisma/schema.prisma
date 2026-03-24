@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Tenant {
+  id                   String    @id @default(cuid())
+  name                 String
+  apiKeyHash           String    @unique
+  apiKeyPrefix         String
+  rotatingKeyHash      String?
+  rotatingKeyExpiresAt DateTime?
+  createdAt            DateTime  @default(now())
+  users                User[]
+  auditLogs            AuditLog[]
+  emailLogs            EmailLog[]
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String
+  role      Role     @default(MEMBER)
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  createdAt DateTime @default(now())
+  @@unique([email, tenantId])
+}
+
+enum Role {
+  OWNER
+  MEMBER
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  userId        String?
+  apiKeyPrefix  String
+  action        String
+  resourceType  String
+  resourceId    String?
+  previousValue Json?
+  newValue      Json?
+  ipAddress     String
+  chainHash     String
+  hashTimestamp String
+  cursor        BigInt   @default(autoincrement())
+  createdAt     DateTime @default(now())
+}
+
+model EmailLog {
+  id         String   @id @default(cuid())
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+  recipient  String
+  template   String
+  status     String
+  attempts   Int      @default(0)
+  previewUrl String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
